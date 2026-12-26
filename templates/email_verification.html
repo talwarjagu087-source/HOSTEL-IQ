@@ -1,0 +1,9 @@
+{% extends "base.html" %}
+
+{% block content %}
+<section class="card auth-card">
+    <h2>{% if verified %}Email verified{% else %}Email verification{% endif %}</h2>
+    <p class="notice {% if not verified %}error{% endif %}" role="status">{{ message }}</p>
+    <p class="muted">You may close this page after reviewing the result.</p>
+</section>
+{% endblock %}

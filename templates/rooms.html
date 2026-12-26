@@ -1,0 +1,47 @@
+
+{% extends "base.html" %}
+
+{% block content %}
+<h2>Room Management</h2>
+
+<div class="card">
+    <h3>Add New Room</h3>
+
+    {% if message %}<p class="notice {% if error %}error{% endif %}" role="status">{{ message }}</p>{% endif %}
+
+    <form method="POST">
+        <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+        <label for="room_number">Room number</label>
+        <input id="room_number" name="room_number" placeholder="e.g. A-101" required>
+        <label for="capacity">Bed capacity</label>
+        <input id="capacity" type="number" name="capacity"
+               placeholder="Number of beds" min="1" required>
+        <button type="submit">Add room</button>
+    </form>
+</div>
+
+<div class="card">
+    <h3>Room Details</h3>
+
+    <table>
+        <tr>
+            <th>Room</th>
+            <th>Capacity</th>
+            <th>Occupied</th>
+            <th>Available</th>
+        </tr>
+
+        {% for room in rooms %}
+        <tr>
+            <td>{{ room.room_number }}</td>
+            <td>{{ room.capacity }}</td>
+            <td>{{ occupancy[room.room_number] }}</td>
+            <td>{{ [room.capacity - occupancy[room.room_number], 0] | max }}</td>
+        </tr>
+        {% endfor %}
+        {% if not rooms %}
+        <tr><td class="empty" colspan="4">No rooms added yet.</td></tr>
+        {% endif %}
+    </table>
+</div>
+{% endblock %}

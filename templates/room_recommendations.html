@@ -1,0 +1,54 @@
+{% extends "base.html" %}
+
+{% block content %}
+<div class="page-heading">
+    <div>
+        <h2>Room Recommendations</h2>
+        <p>Review available rooms before making a room transfer.</p>
+    </div>
+</div>
+
+<section class="card">
+    <p class="notice" role="note">Recommendations balance current occupancy and available beds only. They do not use student preferences or accessibility information. A warden must review each transfer.</p>
+    {% if message %}<p class="notice {% if not recommendations %}error{% endif %}" role="status">{{ message }}</p>{% endif %}
+    <form method="POST">
+        <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+        <label for="student_id">Student</label>
+        <select id="student_id" name="student_id" required>
+            <option value="">Select a student</option>
+            {% for student in students %}
+            <option value="{{ student.student_id }}" {% if selected_student and selected_student.student_id == student.student_id %}selected{% endif %}>
+                {{ student.name }} ({{ student.student_id }} - {{ student.room }})
+            </option>
+            {% endfor %}
+        </select>
+        <button type="submit">Find available rooms</button>
+    </form>
+</section>
+
+{% if selected_student and recommendations %}
+<section class="card">
+    <h3>Suggestions for {{ selected_student.name }}</h3>
+    <table>
+        <thead><tr><th>Suggested room</th><th>Current occupancy</th><th>Available beds</th><th>Action</th></tr></thead>
+        <tbody>
+            {% for suggestion in recommendations %}
+            <tr>
+                <td>{{ suggestion.room.room_number }}</td>
+                <td>{{ suggestion.occupancy_rate }}%</td>
+                <td>{{ suggestion.available }}</td>
+                <td>
+                    <form class="inline-form" method="POST"
+                          action="{{ url_for('assign_student_room', student_id=selected_student.student_id) }}">
+                        <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                        <input type="hidden" name="room_number" value="{{ suggestion.room.room_number }}">
+                        <button type="submit">Assign room</button>
+                    </form>
+                </td>
+            </tr>
+            {% endfor %}
+        </tbody>
+    </table>
+</section>
+{% endif %}
+{% endblock %}

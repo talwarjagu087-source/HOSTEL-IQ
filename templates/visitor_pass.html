@@ -1,0 +1,20 @@
+{% extends "base.html" %}
+
+{% block content %}
+<section class="card auth-card">
+    <p class="card-label">Hostel visitor pass</p>
+    <h2>{{ visitor.visitor_name }}</h2>
+    <p><strong>Resident:</strong> {{ student.name if student else visitor.student_id }}</p>
+    <p><strong>Purpose:</strong> {{ visitor.purpose }}</p>
+    <p><strong>Entry:</strong> {{ visitor.checked_in_at.strftime("%b %d, %Y %I:%M %p") }}</p>
+    <p><strong>Status:</strong> {% if visitor.checked_out_at %}Checked out{% else %}Currently on site{% endif %}</p>
+    <img class="visitor-qr" src="{{ url_for('visitor_pass_qr', visitor_id=visitor.id) }}"
+         alt="QR code for this visitor record">
+    {% if not visitor.checked_out_at %}
+    <form method="POST" action="{{ url_for('checkout_visitor', visitor_id=visitor.id) }}">
+        <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+        <button type="submit">Record visitor exit</button>
+    </form>
+    {% endif %}
+</section>
+{% endblock %}

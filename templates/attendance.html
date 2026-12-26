@@ -1,0 +1,57 @@
+{% extends "base.html" %}
+
+{% block content %}
+<div class="page-heading">
+    <div>
+        <h2>Attendance</h2>
+        <p>Record resident check-ins and check-outs.</p>
+    </div>
+</div>
+
+<section class="card">
+    <h3>Record attendance</h3>
+    {% if message %}<p class="notice {% if error %}error{% endif %}" role="status">{{ message }}</p>{% endif %}
+    {% if students %}
+    <form method="POST">
+        <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+        <label for="student_id">Student</label>
+        <select id="student_id" name="student_id" required>
+            <option value="">Select a student</option>
+            {% for student in students %}
+            <option value="{{ student.student_id }}">{{ student.name }} ({{ student.student_id }})</option>
+            {% endfor %}
+        </select>
+        <label for="action">Action</label>
+        <select id="action" name="action" required>
+            <option value="">Select an action</option>
+            <option value="Check In">Check in</option>
+            <option value="Check Out">Check out</option>
+        </select>
+        <button type="submit">Save attendance</button>
+    </form>
+    {% else %}
+    <p class="muted">Register a student before recording attendance.</p>
+    {% endif %}
+</section>
+
+<section class="card">
+    <h3>Recent attendance</h3>
+    <table>
+        <thead>
+            <tr><th>Student</th><th>Student ID</th><th>Action</th><th>Recorded at</th></tr>
+        </thead>
+        <tbody>
+            {% for record in records %}
+            <tr>
+                <td>{{ record.student_name }}</td>
+                <td>{{ record.student_id }}</td>
+                <td>{{ record.action }}</td>
+                <td>{{ record.recorded_at.strftime("%b %d, %Y %I:%M %p") }}</td>
+            </tr>
+            {% else %}
+            <tr><td class="empty" colspan="4">No attendance records yet.</td></tr>
+            {% endfor %}
+        </tbody>
+    </table>
+</section>
+{% endblock %}

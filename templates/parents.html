@@ -1,0 +1,97 @@
+{% extends "base.html" %}
+
+{% block content %}
+<div class="page-heading">
+    <div>
+        <h2>Parent Email Reports</h2>
+        <p>Manage guardian contact, consent, verification and weekly report delivery.</p>
+    </div>
+</div>
+
+<section class="card">
+    <h3>Guardian contact and consent</h3>
+    <p class="notice" role="note">Only guardians with recorded consent and a verified email receive reports. The reports summarize recorded hostel events; they are not live location tracking.</p>
+    {% if message %}
+    <p class="notice {% if error %}error{% endif %}" role="{% if error %}alert{% else %}status{% endif %}">{{ message }}</p>
+    {% endif %}
+    <form method="POST">
+        <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+        <label for="student_id">Student</label>
+        <select id="student_id" name="student_id" required>
+            <option value="">Select a student</option>
+            {% for student in students %}
+            <option value="{{ student.student_id }}">{{ student.name }} ({{ student.student_id }})</option>
+            {% endfor %}
+        </select>
+        <label for="parent_name">Parent or guardian name</label>
+        <input id="parent_name" name="parent_name" maxlength="100" required>
+        <label for="email">Parent or guardian email</label>
+        <input id="email" type="email" name="email" maxlength="254" required>
+        <label class="checkbox-label">
+            <input type="checkbox" name="consent" value="yes">
+            I confirm the parent/guardian has consented to weekly email reports.
+        </label>
+        <button type="submit">Save contact and consent</button>
+    </form>
+</section>
+
+<section class="card">
+    <h3>Guardian contacts</h3>
+    <table>
+        <thead><tr><th>Student</th><th>Guardian</th><th>Email</th><th>Consent</th><th>Verification</th><th>Action</th></tr></thead>
+        <tbody>
+            {% for contact in contacts %}
+            <tr>
+                <td>{{ student_names.get(contact.student_id, contact.student_id) }}<br><span class="muted">{{ contact.student_id }}</span></td>
+                <td>{{ contact.parent_name }}</td>
+                <td>{{ contact.email }}</td>
+                <td>{% if contact.consent_given %}Recorded{% else %}Not given{% endif %}</td>
+                <td>{% if contact.email_verified %}<span class="status-badge status-resolved">Verified</span>{% else %}<span class="status-badge status-pending">Unverified</span>{% endif %}</td>
+                <td>
+                    {% if contact.consent_given and not contact.email_verified %}
+                    <form class="inline-form" method="POST" action="{{ url_for('resend_parent_verification', contact_id=contact.id) }}">
+                        <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                        <button type="submit">Send verification</button>
+                    </form>
+                    {% else %}
+                    <span class="muted">No action needed</span>
+                    {% endif %}
+                </td>
+            </tr>
+            {% else %}
+            <tr><td class="empty" colspan="6">No guardian contacts recorded.</td></tr>
+            {% endfor %}
+        </tbody>
+    </table>
+</section>
+
+<section class="card">
+    <h3>Recent weekly email attempts</h3>
+    <table>
+        <thead><tr><th>Student</th><th>Recipient</th><th>Period</th><th>Status</th><th>Details</th><th>Action</th></tr></thead>
+        <tbody>
+            {% for log in email_logs %}
+            <tr>
+                <td>{{ student_names.get(log.student_id, log.student_id) }}</td>
+                <td>{{ log.recipient }}</td>
+                <td>{{ log.period_start.strftime("%b %d") }} - {{ log.period_end.strftime("%b %d, %Y") }}</td>
+                <td><span class="status-badge status-{{ log.status | lower }}">{{ log.status }}</span></td>
+                <td>{% if log.error_message %}{{ log.error_message }}{% elif log.sent_at %}Sent {{ log.sent_at.strftime("%b %d, %Y %I:%M %p") }}{% else %}Pending{% endif %}</td>
+                <td>
+                    {% if log.status == "Failed" %}
+                    <form class="inline-form" method="POST" action="{{ url_for('retry_parent_report', log_id=log.id) }}">
+                        <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                        <button type="submit">Retry</button>
+                    </form>
+                    {% else %}
+                    <span class="muted">-</span>
+                    {% endif %}
+                </td>
+            </tr>
+            {% else %}
+            <tr><td class="empty" colspan="6">No weekly reports have been attempted.</td></tr>
+            {% endfor %}
+        </tbody>
+    </table>
+</section>
+{% endblock %}

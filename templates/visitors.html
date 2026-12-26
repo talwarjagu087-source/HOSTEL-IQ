@@ -1,0 +1,69 @@
+{% extends "base.html" %}
+
+{% block content %}
+<div class="page-heading">
+    <div>
+        <h2>Visitor Management</h2>
+        <p>Record visitor entry and exit for hostel security.</p>
+    </div>
+</div>
+
+<section class="card">
+    <h3>Check in a visitor</h3>
+    {% if message %}<p class="notice error" role="alert">{{ message }}</p>{% endif %}
+    {% if students %}
+    <form method="POST">
+        <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+        <label for="visitor_name">Visitor name</label>
+        <input id="visitor_name" name="visitor_name" maxlength="100" required>
+        <label for="visitor_phone">Visitor phone</label>
+        <input id="visitor_phone" name="visitor_phone" maxlength="20" required>
+        <label for="student_id">Resident being visited</label>
+        <select id="student_id" name="student_id" required>
+            <option value="">Select a resident</option>
+            {% for student in students %}
+            <option value="{{ student.student_id }}">{{ student.name }} ({{ student.room }})</option>
+            {% endfor %}
+        </select>
+        <label for="purpose">Visit purpose</label>
+        <input id="purpose" name="purpose" maxlength="200" required>
+        <button type="submit">Record entry</button>
+    </form>
+    {% else %}
+    <p class="muted">Register a resident before logging a visitor.</p>
+    {% endif %}
+</section>
+
+<section class="card">
+    <h3>Visitor log</h3>
+    <table>
+        <thead>
+            <tr><th>Visitor</th><th>Resident</th><th>Purpose</th><th>Entry</th><th>Exit</th><th>Action</th></tr>
+        </thead>
+        <tbody>
+            {% for visitor in visitors %}
+            <tr>
+                <td>{{ visitor.visitor_name }}<br><span class="muted">{{ visitor.visitor_phone }}</span></td>
+                <td>{{ student_names.get(visitor.student_id, visitor.student_id) }}</td>
+                <td>{{ visitor.purpose }}</td>
+                <td>{{ visitor.checked_in_at.strftime("%b %d, %Y %I:%M %p") }}<br><span class="muted">Logged by {{ visitor.checked_in_by }}</span></td>
+                <td>{% if visitor.checked_out_at %}{{ visitor.checked_out_at.strftime("%b %d, %Y %I:%M %p") }}{% else %}<span class="status-badge status-pending">On site</span>{% endif %}</td>
+                <td>
+                    <a class="table-link" href="{{ url_for('visitor_pass_qr', visitor_id=visitor.id) }}" target="_blank" rel="noopener">QR pass</a>
+                    {% if not visitor.checked_out_at %}
+                    <form class="inline-form" method="POST" action="{{ url_for('checkout_visitor', visitor_id=visitor.id) }}">
+                        <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                        <button type="submit">Record exit</button>
+                    </form>
+                    {% else %}
+                    <span class="muted">Complete</span>
+                    {% endif %}
+                </td>
+            </tr>
+            {% else %}
+            <tr><td class="empty" colspan="6">No visitor records yet.</td></tr>
+            {% endfor %}
+        </tbody>
+    </table>
+</section>
+{% endblock %}

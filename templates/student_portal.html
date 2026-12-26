@@ -1,0 +1,91 @@
+{% extends "base.html" %}
+
+{% block content %}
+<div class="page-heading">
+    <div>
+        <h2>My Hostel</h2>
+        <p>Your room, attendance and complaint updates.</p>
+    </div>
+</div>
+
+<section class="card">
+    <p class="card-label">Student profile</p>
+    <h3>{{ student.name }}</h3>
+    <div class="profile-grid">
+        <p><strong>Student ID</strong><br>{{ student.student_id }}</p>
+        <p><strong>Room</strong><br>{{ student.room }}</p>
+        <p><strong>Email</strong><br>{{ student.email }}</p>
+        <p><strong>Phone</strong><br>{{ student.phone }}</p>
+    </div>
+</section>
+
+<section class="card">
+    <h3>Submit a complaint</h3>
+    {% if message %}<p class="notice error" role="alert">{{ message }}</p>{% endif %}
+    <form method="POST">
+        <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+        <label for="category">Category</label>
+        <select id="category" name="category" required>
+            <option value="">Select a category</option>
+            {% for category in categories %}
+            <option value="{{ category }}">{{ category }}</option>
+            {% endfor %}
+        </select>
+        <label for="description">Describe the issue</label>
+        <textarea id="description" name="description" rows="4" maxlength="1000" required></textarea>
+        <button type="submit">Submit complaint</button>
+    </form>
+</section>
+
+<section class="card">
+    <h3>My complaints</h3>
+    <table>
+        <thead><tr><th>Submitted</th><th>Category</th><th>Issue</th><th>Status</th></tr></thead>
+        <tbody>
+            {% for complaint in complaints %}
+            <tr>
+                <td>{{ complaint.submitted_at.strftime("%b %d, %Y") }}</td>
+                <td>{{ complaint.category }}</td>
+                <td>{{ complaint.description }}</td>
+                <td><span class="status-badge status-{{ complaint.status | lower | replace(' ', '-') }}">{{ complaint.status }}</span></td>
+            </tr>
+            {% else %}
+            <tr><td class="empty" colspan="4">You have not submitted any complaints.</td></tr>
+            {% endfor %}
+        </tbody>
+    </table>
+</section>
+
+<section class="card">
+    <h3>My fee records</h3>
+    <table>
+        <thead><tr><th>Fee</th><th>Amount</th><th>Due</th><th>Status</th></tr></thead>
+        <tbody>
+            {% for fee in fees %}
+            <tr>
+                <td>{{ fee.description }}</td>
+                <td>Rs. {{ "%.2f" | format(fee.amount) }}</td>
+                <td>{{ fee.due_date.strftime("%b %d, %Y") }}</td>
+                <td><span class="status-badge status-{{ fee.status | lower }}">{{ fee.status }}</span></td>
+            </tr>
+            {% else %}
+            <tr><td class="empty" colspan="4">No fee records yet.</td></tr>
+            {% endfor %}
+        </tbody>
+    </table>
+</section>
+
+<section class="card">
+    <h3>Recent attendance records</h3>
+    <table>
+        <thead><tr><th>Action</th><th>Recorded at</th></tr></thead>
+        <tbody>
+            {% for record in attendance_records %}
+            <tr><td>{{ record.action }}</td><td>{{ record.recorded_at.strftime("%b %d, %Y %I:%M %p") }}</td></tr>
+            {% else %}
+            <tr><td class="empty" colspan="2">No attendance records yet.</td></tr>
+            {% endfor %}
+        </tbody>
+    </table>
+</section>
+{% endblock %}

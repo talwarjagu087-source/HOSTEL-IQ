@@ -1,0 +1,35 @@
+{% extends "base.html" %}
+
+{% block content %}
+<div class="page-heading">
+    <div>
+        <h2>AI Hostel Assistant</h2>
+        <p>Ask an approved hostel FAQ in English or Japanese.</p>
+    </div>
+</div>
+
+<section class="card">
+    <p class="notice" role="note">This local FAQ assistant does not access personal accounts or store questions. It is not an emergency service.</p>
+    {% if message %}<p class="notice error" role="alert">{{ message }}</p>{% endif %}
+    <form method="POST">
+        <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+        <label for="language">Answer language</label>
+        <select id="language" name="language">
+            <option value="en" {% if language == "en" %}selected{% endif %}>English</option>
+            <option value="ja" {% if language == "ja" %}selected{% endif %}>日本語</option>
+        </select>
+        <label for="question">Your question</label>
+        <textarea id="question" name="question" rows="3" maxlength="500"
+                  placeholder="Ask about rooms, fees, complaints, attendance or visitors."
+                  required>{{ question }}</textarea>
+        <button type="submit">Ask</button>
+    </form>
+
+    {% if answer %}
+    <div class="assistant-answer" lang="{{ 'ja' if language == 'ja' else 'en' }}">
+        <h3>Answer</h3>
+        <p>{{ answer }}</p>
+    </div>
+    {% endif %}
+</section>
+{% endblock %}

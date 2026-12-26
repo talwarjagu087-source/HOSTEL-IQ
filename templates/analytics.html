@@ -1,0 +1,97 @@
+{% extends "base.html" %}
+
+{% block content %}
+<div class="page-heading">
+    <div>
+        <h2>Hostel Analytics</h2>
+        <p>Recorded trends from {{ trend_start.strftime("%b %d, %Y") }} through {{ today.strftime("%b %d, %Y") }}.</p>
+    </div>
+</div>
+
+<p class="notice" role="note">These summaries use records entered in this system. They are descriptive, not future-demand predictions.</p>
+
+<div class="cards">
+    <section class="card">
+        <p class="card-label">Complaints in period</p>
+        <p class="metric">{{ complaint_count }}</p>
+    </section>
+    <section class="card">
+        <p class="card-label">Visitor entries in period</p>
+        <p class="metric">{{ recent_visitor_count }}</p>
+    </section>
+</div>
+
+<section class="card">
+    <h3>Attendance records by day (last 7 days)</h3>
+    <table>
+        <thead><tr><th>Date</th><th>Recorded check-in/check-out events</th><th>Relative volume</th></tr></thead>
+        <tbody>
+            {% for day, count in attendance_days %}
+            <tr>
+                <td>{{ day }}</td>
+                <td>{{ count }}</td>
+                <td><progress max="100" value="{{ (count / max_attendance * 100) if max_attendance else 0 }}"></progress></td>
+            </tr>
+            {% endfor %}
+        </tbody>
+    </table>
+</section>
+
+<section class="card">
+    <h3>Complaint categories (last 30 days)</h3>
+    <table>
+        <thead><tr><th>Category</th><th>Count</th></tr></thead>
+        <tbody>
+            {% for category, count in category_counts %}
+            <tr><td>{{ category }}</td><td>{{ count }}</td></tr>
+            {% else %}
+            <tr><td class="empty" colspan="2">No complaints in this period.</td></tr>
+            {% endfor %}
+        </tbody>
+    </table>
+    {% if repeat_categories %}
+    <p class="muted">Categories with repeated reports: {% for category, count in repeat_categories %}{{ category }} ({{ count }}){% if not loop.last %}, {% endif %}{% endfor %}</p>
+    {% endif %}
+</section>
+
+<section class="card">
+    <h3>Experimental 7-day occupancy trend</h3>
+    <p class="muted">A straight-line trend over daily resident-count snapshots. It is not a guarantee or an allocation decision.</p>
+    {% if occupancy_forecast %}
+    <p class="muted">Based on {{ occupancy_snapshot_count }} saved daily snapshots.</p>
+    <table>
+        <thead><tr><th>Date</th><th>Estimated residents</th><th>Recorded bed capacity</th></tr></thead>
+        <tbody>
+            {% for point in occupancy_forecast %}
+            <tr>
+                <td>{{ point.date.strftime("%b %d, %Y") }}</td>
+                <td>{{ point.student_estimate }}</td>
+                <td>{{ point.bed_capacity }}</td>
+            </tr>
+            {% endfor %}
+        </tbody>
+    </table>
+    {% else %}
+    <p class="muted">Forecast unavailable: at least 7 daily snapshots are required. Schedule <code>flask --app app capture-daily-occupancy</code> to build history.</p>
+    {% endif %}
+</section>
+
+<section class="card">
+    <h3>Current room occupancy</h3>
+    <table>
+        <thead><tr><th>Room</th><th>Residents / capacity</th><th>Occupancy</th><th>Visual</th></tr></thead>
+        <tbody>
+            {% for row in room_rows %}
+            <tr>
+                <td>{{ row.room.room_number }}</td>
+                <td>{{ row.occupied }} / {{ row.room.capacity }}</td>
+                <td>{{ row.occupancy_rate }}%</td>
+                <td><progress max="100" value="{{ [row.occupancy_rate, 100] | min }}"></progress></td>
+            </tr>
+            {% else %}
+            <tr><td class="empty" colspan="4">No rooms have been added.</td></tr>
+            {% endfor %}
+        </tbody>
+    </table>
+</section>
+{% endblock %}

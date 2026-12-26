@@ -1,0 +1,103 @@
+{% extends "base.html" %}
+
+{% block content %}
+<div class="page-heading">
+    <div>
+        <h2>Complaints</h2>
+        <p>Submit an issue and track its resolution.</p>
+    </div>
+</div>
+
+<section class="card">
+    <h3>Submit a complaint</h3>
+    {% if message %}<p class="notice error" role="status">{{ message }}</p>{% endif %}
+    {% if students %}
+    <form method="POST">
+        <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+        <label for="student_id">Student</label>
+        <select id="student_id" name="student_id" required>
+            <option value="">Select a student</option>
+            {% for student in students %}
+            <option value="{{ student.student_id }}">{{ student.name }} ({{ student.student_id }})</option>
+            {% endfor %}
+        </select>
+        <label for="category">Category</label>
+        <select id="category" name="category" required>
+            <option value="">Select a category</option>
+            {% for category in categories %}
+            <option value="{{ category }}">{{ category }}</option>
+            {% endfor %}
+        </select>
+        <label for="description">Describe the issue</label>
+        <textarea id="description" name="description" rows="4" maxlength="1000"
+                  placeholder="Share the details staff need to investigate." required></textarea>
+        <button type="submit">Submit complaint</button>
+    </form>
+    {% else %}
+    <p class="muted">Register a student before submitting a complaint.</p>
+    {% endif %}
+</section>
+
+<section class="card">
+    <h3>Complaint records</h3>
+    <p class="notice" role="note">AI labels are experimental suggestions from a small sample model, not verified priorities. Staff must review every complaint; contact hostel security directly for emergencies.</p>
+    <table>
+        <thead>
+            <tr>
+                <th>Submitted</th>
+                <th>Student</th>
+                <th>Category</th>
+                <th>Issue</th>
+                <th>Status</th>
+                <th>AI triage (review)</th>
+                <th>Update status</th>
+            </tr>
+        </thead>
+        <tbody>
+            {% for complaint in complaints %}
+            <tr>
+                <td>{{ complaint.submitted_at.strftime("%b %d, %Y %I:%M %p") }}</td>
+                <td>{{ complaint.student_name }}<br><span class="muted">{{ complaint.student_id }}</span></td>
+                <td>{{ complaint.category }}</td>
+                <td class="complaint-description">{{ complaint.description }}</td>
+                <td>
+                    <span class="status-badge status-{{ complaint.status | lower | replace(' ', '-') }}">
+                        {{ complaint.status }}
+                    </span>
+                </td>
+                <td>
+                    {% set triage = triage_by_id.get(complaint.id) %}
+                    {% if triage %}
+                    <strong>{{ triage.suggested_priority }} priority</strong><br>
+                    {{ triage.suggested_category }} / {{ triage.suggested_department }}<br>
+                    <span class="muted">
+                        Category model score: {{ (triage.category_confidence * 100) | round | int }}%<br>
+                        Priority model score: {{ (triage.priority_confidence * 100) | round | int }}%
+                    </span>
+                    {% else %}
+                    <span class="muted">No suggestion available.</span>
+                    {% endif %}
+                </td>
+                <td>
+                    <form class="status-form" method="POST"
+                          action="{{ url_for('update_complaint_status', complaint_id=complaint.id) }}">
+                        <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                        <label class="sr-only" for="status-{{ complaint.id }}">Status for complaint {{ complaint.id }}</label>
+                        <select id="status-{{ complaint.id }}" name="status">
+                            {% for status in statuses %}
+                            <option value="{{ status }}" {% if status == complaint.status %}selected{% endif %}>
+                                {{ status }}
+                            </option>
+                            {% endfor %}
+                        </select>
+                        <button type="submit">Save</button>
+                    </form>
+                </td>
+            </tr>
+            {% else %}
+            <tr><td class="empty" colspan="7">No complaints have been submitted.</td></tr>
+            {% endfor %}
+        </tbody>
+    </table>
+</section>
+{% endblock %}

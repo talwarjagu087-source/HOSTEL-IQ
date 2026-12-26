@@ -1,0 +1,18 @@
+{% extends "base.html" %}
+
+{% block content %}
+<section class="card auth-card">
+    <h2>Sign in</h2>
+    <p class="muted">Use your hostel account to continue.</p>
+    {% if message %}<p class="notice error" role="alert">{{ message }}</p>{% endif %}
+    <form method="POST">
+        <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+        <label for="username">Username</label>
+        <input id="username" name="username" autocomplete="username" required>
+        <label for="password">Password</label>
+        <input id="password" type="password" name="password"
+               autocomplete="current-password" required>
+        <button type="submit">Sign in</button>
+    </form>
+</section>
+{% endblock %}
